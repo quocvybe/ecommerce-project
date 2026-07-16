@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+
+  # ===================== MySQL =====================
+  mysql:
+    image: mysql:8.4
+    container_name: ecommerce-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ecommerce_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  # ===================== Backend Spring Boot =====================
+  backend:
+    build:
+      context: ./ecommerce-backend
+    container_name: ecommerce-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ecommerce_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+
+  # ===================== Frontend React =====================
+  frontend:
+    build:
+      context: ./ecommerce-frontend
+    container_name: ecommerce-frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+
+volumes:
+  mysql_data:
